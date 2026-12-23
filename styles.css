@@ -10,8 +10,13 @@
     border-radius: 8px;
 }
 
+.result-container {
+    margin: 10px;
+}
+
 .result-box:hover {
     background-color: #303030;
+    transform: scale(1.02);
 }
 
 .result-title {
@@ -21,4 +26,18 @@
 
 .result-channel {
     color: gray;
+}
+
+.result-thumbnail {
+    border-radius: 16px;
+}
+
+.back-button {
+    background-color: transparent;
+    border-radius: 100%;
+    transition: all 200ms ease;
+}
+
+.back-button:active {
+    transform: scale(1.2);
 }

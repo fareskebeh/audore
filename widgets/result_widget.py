@@ -41,6 +41,7 @@ def result_box(track):
     main.add_css_class('result-box')
     title.add_css_class('result-title')
     channel.add_css_class('result-channel')
+    thumbnail.add_css_class('result-thumbnail')
 
     main.append(thumbnail)
     main.append(text_container)

@@ -5,19 +5,26 @@ import requests
 import subprocess
 from dataclasses import dataclass
 from widgets.result_widget import result_box
-
+import yt_dlp
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, GLib, Gdk
 import json
+from urllib.parse import quote
+
+
 
 def clear_container(container):
     while child := container.get_first_child():
                 container.remove(child)
 
-def find_results(q, container):
+def find_results(q, container, entry):
     container.set_orientation(Gtk.Orientation.VERTICAL)
     result = search(q)
+    if result or not result:
+        entry.set_editable(True)
+        entry.set_sensitive(True)
+
     def show_results(container, tracks):
         clear_container(container)
         for t in tracks:
@@ -40,10 +47,17 @@ class Track:
                    d["thumbnails"][-1]["url"])
 
 #yt-dlp command to search: yt-dlp "ytsearch10:claude code skills" --dump-json --flat-playlist --no-warnings
-def search(query: str):
-    r= subprocess.run(['yt-dlp', f"ytsearch10: {query}", '--dump-json', '--flat-playlist', '--no-warnings'], capture_output=True, text=True)
-    tracks = [Track.from_json(json.loads(line)) for line in r.stdout.splitlines()]
-    return tracks
+# def search(query: str):
+#     r= subprocess.run(['yt-dlp', f"ytsearch10: {query}", '--dump-json', '--flat-playlist', '--no-warnings'], capture_output=True, text=True)
+#     tracks = [Track.from_json(json.loads(line)) for line in r.stdout.splitlines()]
+#     return tracks
+
+
+def search(query):
+    opts = {"extract_flat": True, "quiet": True, "no_warnings": True}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(f"ytsearch10:{query}", download=False)
+    return [Track.from_json(e) for e in info["entries"]]
 
 def update_ui(res):
     print(res)
@@ -55,7 +69,6 @@ def update_ui(res):
 
 class App(Adw.Application):
     
-
     def __init__(self):
         super().__init__(application_id="com.fareskebeh.audore")
 
@@ -90,12 +103,15 @@ class App(Adw.Application):
 
             
             def on_enter(entry):
-                    q= entry.get_text()
-                    if q:
-                        clear_container(result_container)
-                        result_container.append(Gtk.Label(label='Searching...'))
-                        threading.Thread(target=find_results, args=(entry.get_text(), result_container), daemon=True).start()
+                entry.set_editable(False)
+                entry.set_sensitive(False)    
 
+                q= entry.get_text()
+                if q:
+                    clear_container(result_container)
+                    result_container.append(Gtk.Label(label='Searching...'))
+                    threading.Thread(target=find_results, args=(entry.get_text(), result_container, entry), daemon=True).start()
+                    
             entry= Gtk.Entry(margin_top=12, margin_bottom=12, margin_start=12, margin_end=12, placeholder_text='Search songs and artists..')
             entry.connect("activate", on_enter)
             box.append(entry)

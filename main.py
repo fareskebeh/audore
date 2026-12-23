@@ -4,12 +4,12 @@ import gi
 import requests
 import subprocess
 from dataclasses import dataclass
-from widgets import result_widget
+from widgets.result_widget import ResultWidget
 
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, GLib
+from gi.repository import Adw, Gtk, GLib, Gdk
 import json
 
 def find_results(q, label):
@@ -51,6 +51,11 @@ class App(Adw.Application):
         super().__init__(application_id="com.fareskebeh.audore")
 
     def do_activate(self):
+        css = Gtk.CssProvider()
+        css.load_from_path("styles.css")
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), css,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         win = self.props.active_window
         if not win:
             win = Adw.ApplicationWindow(application=self, title="Audore")
@@ -59,18 +64,34 @@ class App(Adw.Application):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.append(Adw.HeaderBar())
             
-            result_container = Gtk.Label(label='Initial')
+            #set initial
+            result_container = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+            result_container.set_halign(Gtk.Align.CENTER)
+            result_container.set_valign(Gtk.Align.CENTER)
+            result_container.set_hexpand(True)
+            result_container.set_vexpand(True)
+
+
+            initial_label=Gtk.Label(label='Results will be displayed here')
+            initial_label.add_css_class('initial-label')
+
+            result_container.append(initial_label)
+
+
+            
             def on_enter(entry):
-                    result_container.set_label('Searching...')
-                    threading.Thread(target=find_results, args=(entry.get_text(), result_container), daemon=True).start()
+                    q= entry.get_text()
+                    if q:
+                        result_container.set_label('Searching...')
+                        threading.Thread(target=find_results, args=(entry.get_text(), result_container), daemon=True).start()
 
             entry= Gtk.Entry(margin_top=12, margin_bottom=12, margin_start=12, margin_end=12, placeholder_text='Search songs and artists..')
             entry.connect("activate", on_enter)
             box.append(entry)
             box.append(result_container)
+            
             win.set_content(box)
 
-        win.maximize()
         win.present()
 
 

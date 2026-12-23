@@ -4,17 +4,26 @@ import gi
 import requests
 import subprocess
 from dataclasses import dataclass
-from widgets.result_widget import ResultWidget
-
+from widgets.result_widget import result_box
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, GLib, Gdk
 import json
 
-def find_results(q, label):
+def clear_container(container):
+    while child := container.get_first_child():
+                container.remove(child)
+
+def find_results(q, container):
+    container.set_orientation(Gtk.Orientation.VERTICAL)
     result = search(q)
-    GLib.idle_add(label.set_label, '\n'.join(t.title for t in result))
+    def show_results(container, tracks):
+        clear_container(container)
+        for t in tracks:
+            container.append(result_box(t))
+
+    GLib.idle_add(show_results, container, result)
 
 @dataclass
 class Track:
@@ -66,11 +75,12 @@ class App(Adw.Application):
             
             #set initial
             result_container = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-            result_container.set_halign(Gtk.Align.CENTER)
-            result_container.set_valign(Gtk.Align.CENTER)
+            result_container.set_halign(Gtk.Align.START)
+            result_container.set_valign(Gtk.Align.START)
             result_container.set_hexpand(True)
             result_container.set_vexpand(True)
 
+            result_container.add_css_class('result-container')
 
             initial_label=Gtk.Label(label='Results will be displayed here')
             initial_label.add_css_class('initial-label')
@@ -82,13 +92,17 @@ class App(Adw.Application):
             def on_enter(entry):
                     q= entry.get_text()
                     if q:
-                        result_container.set_label('Searching...')
+                        clear_container(result_container)
+                        result_container.append(Gtk.Label(label='Searching...'))
                         threading.Thread(target=find_results, args=(entry.get_text(), result_container), daemon=True).start()
 
             entry= Gtk.Entry(margin_top=12, margin_bottom=12, margin_start=12, margin_end=12, placeholder_text='Search songs and artists..')
             entry.connect("activate", on_enter)
             box.append(entry)
-            box.append(result_container)
+
+            scroller = Gtk.ScrolledWindow(vexpand=True)
+            scroller.set_child(result_container)
+            box.append(scroller)
             
             win.set_content(box)
 

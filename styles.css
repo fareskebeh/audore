@@ -2,3 +2,23 @@
     font-size: 1.5em;
     color: #606060;
 }
+
+.result-box {
+    transition: all 200ms ease;
+    margin: 8px;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.result-box:hover {
+    background-color: #303030;
+}
+
+.result-title {
+    font-size: 1.2em;
+    font-weight: 800;
+}
+
+.result-channel {
+    color: gray;
+}

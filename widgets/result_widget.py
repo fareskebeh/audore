@@ -1,15 +1,11 @@
-### CONTEXT ###
-'''
-- successfully carried out search, but search only displays titles, 
-- now creating a class called ResultWidget, which will have a search result tile layout, 
-- display the data in this layout, pure frontend work
-'''
 from gi.repository import Gtk, GLib, Gdk
 import threading
 import requests
 
 def fetch_thumbnail(url, pic):
-    r= requests.get(url, timeout=10)
+    if url.startswith("//"):
+        url = "https:" + url
+    r= requests.get(url, timeout=20)
     if r.content:
         texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(r.content))
         GLib.idle_add(pic.set_paintable, texture)
